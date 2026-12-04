@@ -35,7 +35,7 @@ Typical integrations include:
 
 ## Requirements
 
-- Xcode 26.0 or later (the package manifest uses Swift tools 6.2)
+- Xcode 26.4 or later
 - iOS 18.0 or later
 
 ## Installation

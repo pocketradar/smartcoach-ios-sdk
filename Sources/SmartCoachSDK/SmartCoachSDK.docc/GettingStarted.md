@@ -9,7 +9,7 @@ This guide walks you through the initial setup, from adding the SDK to your proj
 ## Prerequisites
 
 - iOS 18.0 or later
-- Xcode 26.0 or later (the package manifest uses Swift tools 6.2)
+- Xcode 26.4 or later
 - Bluetooth permissions configured in your app
 
 ## Installation
