@@ -18,8 +18,8 @@ let package = Package(
         // Binary target - fetched from GitHub Release asset
         .binaryTarget(
             name: "SmartCoachSDK",
-            url: "https://github.com/pocketradar/smartcoach-ios-sdk/releases/download/v0.2.0-beta.1/SmartCoachSDK.xcframework.zip",
-            checksum: "09397e0edb13b63cfa27c68197e0475337d6a4a49d95a564e0ac40d674aa0cfe"
+            url: "https://github.com/pocketradar/smartcoach-ios-sdk/releases/download/v0.3.0-beta.1/SmartCoachSDK.xcframework.zip",
+            checksum: "733eb9a2aa5a6566f5908bbd83a2d49b42a4232d21b023fc2ef24dd4cf93f66f"
         ),
         
         // Documentation-only target
