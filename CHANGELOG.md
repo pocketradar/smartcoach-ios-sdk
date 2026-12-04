@@ -2,6 +2,32 @@
 
 All notable changes to the SmartCoach iOS SDK. The SDK is in beta; APIs may change between releases.
 
+## 0.3.0-beta.1
+
+### Behaviour changes
+
+- **Devices re-emit when privacy mode changes.** `.connected(device)` /
+  `.measuring(device)` are re-emitted when privacy mode is turned on or off, and
+  `AnySmartCoachRadar` equality now includes `isPrivacyModeEnabled`.
+
+### Added
+
+- **Privacy mode (SmartCoach 2).** `SmartCoach.setPrivacyMode(_:)` turns it on or off.
+  While it is on, the radar does not show speeds on its own display; readings still reach
+  the app. The radar sends no separate acknowledgement, so the call returns once the radar
+  has accepted the command and never throws `commandFailed`. It throws
+  `featureNotSupported` on SmartCoach 1. The radar starts every connection with privacy
+  mode off.
+- `SmartCoachRadar.isPrivacyModeEnabled` and `SmartCoachRadar.supportsPrivacyMode`.
+  Conformers that predate `isPrivacyModeEnabled` default to `false`.
+- Discovery recognises the newer SmartCoach 2 radars.
+- DocC: *Privacy Mode* section in the *Device Settings* article; agent-skill recipe
+  `settings.md` covers privacy mode.
+
+### Requirements
+
+- **Xcode 26.4 or later.** iOS 18.0+ is unchanged.
+
 ## 0.2.0-beta.1
 
 ### Behaviour changes

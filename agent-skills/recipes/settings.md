@@ -1,4 +1,4 @@
-# Recipe: Radar Settings (units, speed range, sensitivity)
+# Recipe: Radar Settings (units, speed range, sensitivity, privacy mode)
 
 Add controls that change settings on the connected radar.
 
@@ -18,13 +18,14 @@ idiomatically per conventions.md's "Mapping the contract" instead of pasting it.
 - The session is `.connected` or `.measuring`. Settings calls from any other state throw
   `SmartCoachError.invalidSessionState`.
 
-## The three settings
+## The settings
 
 | Call | Value type | Effect | Devices |
 |---|---|---|---|
 | `SmartCoach.setMeasurementUnit(_:)` | `RadarMeasurementUnit` (`.mph` / `.kph`) | The radar displays and reports in this unit; `MeasurementData.measurement` follows it. | SmartCoach 1 & 2 |
 | `SmartCoach.setSpeedRange(_:)` | `RadarSpeedRange` | The radar ignores readings outside the window. | SmartCoach 1 & 2 |
 | `SmartCoach.setSensitivity(_:)` | `RadarSensitivity` | Detection sensitivity, 1 (least) … 10 (default). | SmartCoach 1 only |
+| `SmartCoach.setPrivacyMode(_:)` | `Bool` | While on, the radar does not show speeds on its own display; readings still reach the app. | SmartCoach 2 only |
 
 `RadarSpeedRange` and `RadarSensitivity` have **failable initializers** that enforce the
 hardware limits (`25 ≤ low ≤ high ≤ 130` mph; level `1…10`). A `nil` result means the
@@ -61,6 +62,10 @@ func setSensitivity(level: UInt8) {
     runSetting("Sensitivity") { try await SmartCoach.setSensitivity(sensitivity) }
 }
 
+func setPrivacyMode(_ enabled: Bool) {
+    runSetting("Privacy mode") { try await SmartCoach.setPrivacyMode(enabled) }
+}
+
 private func runSetting(_ label: String, _ body: @escaping @MainActor () async throws -> Void) {
     settingsMessage = "\(label): waiting for the radar…"
     Task {
@@ -81,7 +86,8 @@ private func runSetting(_ label: String, _ body: @escaping @MainActor () async t
 
 **Reading the current values.** The radar's unit is on the device in the session state
 (`device.measurementUnit`) and updates once the radar confirms — read it from
-`sessionState`, don't cache it. The SDK does not expose the current range or
+`sessionState`, don't cache it. The same goes for privacy mode
+(`device.isPrivacyModeEnabled`). The SDK does not expose the current range or
 sensitivity; the app owns those values.
 
 ---
@@ -98,6 +104,15 @@ sensitivity; the app owns those values.
   invalid value.
 - **`setSensitivity` throws `featureNotSupported` on SmartCoach 2.** Hide or disable the
   control when `device.deviceType == .smartCoach2`.
+- **`setPrivacyMode` throws `featureNotSupported` on SmartCoach 1.** Hide or disable the
+  control unless `device.supportsPrivacyMode`.
+- **Privacy mode has no radar acknowledgement.** Unlike the other settings, the call
+  returns as soon as the radar has accepted the command; it never throws `commandFailed`.
+  Bind the control to `device.isPrivacyModeEnabled` from the session state so it shows
+  what was actually applied.
+- **Privacy mode is always off after connecting.** The radar turns it off itself whenever
+  the connection drops. Never show it as on from a saved value; if the app wants it to
+  persist, re-apply it in the `.connected` case.
 - **One setting at a time.** Calls are serialized inside the SDK; awaiting them in
   sequence is fine, but don't fire several concurrently from the UI and expect ordering.
 
@@ -105,7 +120,7 @@ sensitivity; the app owns those values.
 
 ## Composability
 
-- Add `settingsMessage`, the three action methods, and `runSetting`.
+- Add `settingsMessage`, the action methods for the settings the app needs, and `runSetting`.
 - Re-apply persisted settings in the existing `.connected` case (do not add a second
   observation).
 - Pairs with `connect.md` (needs `.connected`) and is independent of `measure.md`.
@@ -123,6 +138,12 @@ if case let .connected(device) = viewModel.sessionState {
     Button("40–100 mph") { viewModel.setSpeedRange(lowMPH: 40, highMPH: 100) }
     if device.deviceType == .smartCoach1 {
         Button("Sensitivity 7") { viewModel.setSensitivity(level: 7) }
+    }
+    if device.supportsPrivacyMode {
+        Toggle("Privacy mode", isOn: Binding(
+            get: { device.isPrivacyModeEnabled },
+            set: { viewModel.setPrivacyMode($0) }
+        ))
     }
     if let message = viewModel.settingsMessage { Text(message).font(.caption) }
 }
